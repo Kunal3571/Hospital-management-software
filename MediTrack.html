@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediTrack — Hospital Resource Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --primary: #1E6FD9;
+    --primary-light: #EEF5FF;
+    --primary-dark: #1050A8;
+    --accent: #0DADA0;
+    --accent-light: #E5F8F7;
+    --danger: #E53E3E;
+    --danger-light: #FFF5F5;
+    --warning: #D97706;
+    --warning-light: #FFFBEB;
+    --success: #15803D;
+    --success-light: #F0FDF4;
+    --bg: #F4F8FC;
+    --surface: #FFFFFF;
+    --surface2: #F8FAFD;
+    --border: #DDE6F0;
+    --border-light: #EEF3F9;
+    --text: #1A2636;
+    --text-muted: #64748B;
+    --text-light: #94A3B8;
+    --shadow-xs: 0 1px 4px rgba(30,111,217,0.07);
+    --shadow: 0 2px 12px rgba(30,111,217,0.09);
+    --shadow-lg: 0 8px 30px rgba(30,111,217,0.14);
+    --shadow-xl: 0 16px 48px rgba(30,111,217,0.18);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: 'DM Sans', sans-serif;
+    --font-display: 'DM Serif Display', serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 36px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 12px rgba(30,111,217,0.08);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 12px; }
+  .nav-logo {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(30,111,217,0.25);
+  }
+  .nav-logo svg { width: 22px; height: 22px; }
+  .nav-title { font-family: var(--font-display); font-size: 1.4rem; color: var(--primary); letter-spacing: -0.4px; }
+  .nav-title span { color: var(--accent); }
+  .nav-badge {
+    background: linear-gradient(90deg, var(--primary-light), var(--accent-light));
+    color: var(--primary); border: 1px solid var(--border);
+    font-size: 0.72rem; font-weight: 700; padding: 4px 12px;
+    border-radius: 20px; letter-spacing: 0.6px;
+  }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.78rem; color: var(--text-muted); font-weight: 500;
+  }
+  .nav-dot { width: 7px; height: 7px; background: #22C55E; border-radius: 50%; box-shadow: 0 0 6px rgba(34,197,94,0.5); }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #1155BB 0%, #0D7A6C 100%);
+    color: white;
+    padding: 56px 36px 48px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M0 0h80v80H0z'/%3E%3Ccircle cx='40' cy='40' r='30'/%3E%3Ccircle cx='40' cy='40' r='15'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .hero::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
+    background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.08));
+  }
+  .hero-inner { position: relative; z-index: 1; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 5px 16px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+    letter-spacing: 0.8px; margin-bottom: 16px; color: rgba(255,255,255,0.95);
+  }
+  .hero h1 { font-family: var(--font-display); font-size: 2.4rem; margin-bottom: 12px; line-height: 1.15; }
+  .hero p { font-size: 1.05rem; opacity: 0.88; max-width: 540px; margin: 0 auto; line-height: 1.6; }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 32px; margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .hero-stat {
+    text-align: center;
+    background: rgba(255,255,255,0.12); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 10px 20px; border-radius: 12px; min-width: 90px;
+  }
+  .hero-stat-num { font-size: 1.4rem; font-weight: 700; line-height: 1; }
+  .hero-stat-lbl { font-size: 0.72rem; opacity: 0.8; margin-top: 2px; letter-spacing: 0.4px; }
+
+  /* MAIN */
+  main { max-width: 1120px; margin: 0 auto; padding: 36px 24px 64px; }
+
+  /* UPLOAD CARD */
+  .upload-card {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    margin-bottom: 24px;
+    position: relative;
+    box-shadow: var(--shadow-xs);
+  }
+  .upload-card:hover, .upload-card.drag {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .upload-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 18px; border: 2px solid var(--border);
+    box-shadow: var(--shadow-xs);
+  }
+  .upload-icon svg { width: 32px; height: 32px; color: var(--primary); }
+  .upload-card h2 { font-size: 1.3rem; margin-bottom: 8px; color: var(--text); font-weight: 600; }
+  .upload-card p { color: var(--text-muted); font-size: 0.93rem; line-height: 1.6; }
+  .upload-card input[type=file] { display: none; }
+  .btn-upload {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 20px;
+    background: linear-gradient(135deg, var(--primary), #2E7FE8); color: white;
+    padding: 12px 30px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+    cursor: pointer; border: none; transition: all 0.2s;
+    box-shadow: 0 3px 12px rgba(30,111,217,0.3);
+  }
+  .btn-upload:hover { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); box-shadow: 0 5px 18px rgba(30,111,217,0.4); transform: translateY(-1px); }
+  .file-info {
+    margin-top: 14px; padding: 10px 18px;
+    background: var(--success-light); border-radius: 10px; border: 1px solid #BBF7D0;
+    display: none; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--success);
+  }
+
+  /* QUICK BUTTONS */
+  .quick-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 36px;
+  }
+  .quick-btn {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px;
+    cursor: pointer; text-decoration: none; transition: all 0.22s ease;
+    box-shadow: var(--shadow-xs);
+    position: relative; overflow: hidden;
+  }
+  .quick-btn::before {
+    content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 0.22s;
+    background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+  }
+  .quick-btn:hover { border-color: var(--primary); box-shadow: var(--shadow-lg); transform: translateY(-3px); }
+  .quick-btn:hover::before { opacity: 1; }
+  .quick-btn > * { position: relative; z-index: 1; }
+  .quick-btn-icon {
+    width: 54px; height: 54px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .quick-btn:hover .quick-btn-icon { transform: scale(1.08); }
+  .quick-btn-icon.blue { background: var(--primary-light); color: var(--primary); border: 1px solid rgba(30,111,217,0.15); }
+  .quick-btn-icon.teal { background: var(--accent-light); color: var(--accent); border: 1px solid rgba(13,173,160,0.15); }
+  .quick-btn-icon svg { width: 26px; height: 26px; }
+  .quick-btn-text h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .quick-btn-text p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
+  .quick-btn-arrow { margin-left: auto; color: var(--text-light); font-size: 1.2rem; flex-shrink: 0; transition: transform 0.2s; }
+  .quick-btn:hover .quick-btn-arrow { transform: translateX(4px); color: var(--primary); }
+
+  /* ANALYTICS SECTION */
+  #analytics { display: none; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-title {
+    font-family: var(--font-display); font-size: 1.5rem; color: var(--text);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title span { color: var(--primary); }
+
+  /* DATE PICKER */
+  .date-nav {
+    background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border);
+    padding: 14px 20px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    box-shadow: var(--shadow-xs);
+  }
+  .date-nav label { font-weight: 600; font-size: 0.88rem; color: var(--text-muted); }
+  .date-nav select, .date-nav input[type=date] {
+    border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-family: var(--font); font-size: 0.9rem;
+    color: var(--text); background: var(--surface2); cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .date-nav select:focus, .date-nav input[type=date]:focus { outline: none; border-color: var(--primary); }
+  .view-tabs { display: flex; gap: 4px; margin-left: auto; background: var(--bg); border-radius: 8px; padding: 3px; border: 1px solid var(--border); }
+  .tab-btn {
+    padding: 6px 14px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-muted); font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; transition: all 0.18s; font-family: var(--font);
+  }
+  .tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-xs); }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 14px; margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-light);
+    padding: 20px 18px; box-shadow: var(--shadow-xs); transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px 3px 0 0; }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--border); }
+  .kpi-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .kpi-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi-value { font-size: 1.9rem; font-weight: 700; color: var(--primary); line-height: 1.1; margin: 5px 0 4px; }
+  .kpi-sub { font-size: 0.78rem; color: var(--text-muted); }
+  .kpi-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+  }
+  .badge-ok { background: var(--success-light); color: var(--success); border: 1px solid #BBF7D0; }
+  .badge-warn { background: var(--warning-light); color: var(--warning); border: 1px solid #FDE68A; }
+  .badge-danger { background: var(--danger-light); color: var(--danger); border: 1px solid #FCA5A5; }
+
+  /* CHARTS */
+  .charts-grid {
+    display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-bottom: 18px;
+  }
+  .charts-grid-3 {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 18px;
+  }
+  .chart-card {
+    background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-light);
+    padding: 22px; box-shadow: var(--shadow-xs);
+  }
+  .chart-card h3 { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.7px; display: flex; align-items: center; gap: 6px; }
+  .chart-card canvas { max-height: 260px; }
+
+  /* TABLE */
+  .table-card {
+    background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-xs); overflow: hidden; margin-bottom: 24px;
+  }
+  .table-head {
+    padding: 16px 22px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+  }
+  .table-head h3 { font-size: 1rem; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--primary-light); color: var(--primary);
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border-light); transition: background 0.15s; }
+  tbody tr:hover { background: #F8FBFF; }
+  tbody td { padding: 10px 14px; font-size: 0.88rem; }
+  .pct-bar { display: flex; align-items: center; gap: 8px; }
+  .pct-track { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .pct-fill { height: 100%; border-radius: 3px; }
+  .fill-ok { background: linear-gradient(90deg, #16A34A, #22C55E); }
+  .fill-warn { background: linear-gradient(90deg, #D97706, #F59E0B); }
+  .fill-danger { background: linear-gradient(90deg, #E53E3E, #F87171); }
+
+  /* CHATBOT */
+  #chatbot-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,25,50,0.45); backdrop-filter: blur(6px);
+    align-items: flex-end; justify-content: flex-end; padding: 24px;
+  }
+  #chatbot-overlay.open { display: flex; }
+  .chatbot-panel {
+    background: var(--surface); border-radius: 22px; width: 390px; height: 560px;
+    box-shadow: var(--shadow-xl);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: slideUp 0.25s ease; border: 1px solid var(--border);
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform:translateY(0); } }
+  .chat-header {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: white; padding: 18px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chat-avatar {
+    width: 44px; height: 44px; background: rgba(255,255,255,0.2);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; border: 2px solid rgba(255,255,255,0.3);
+  }
+  .chat-header-info h3 { font-size: 1rem; font-weight: 700; }
+  .chat-header-info p { font-size: 0.77rem; opacity: 0.85; }
+  .chat-status { width: 8px; height: 8px; background: #4ADE80; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 6px rgba(74,222,128,0.6); }
+  .chat-close {
+    margin-left: auto; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.25);
+    color: white; width: 32px; height: 32px; border-radius: 50%;
+    cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .chat-close:hover { background: rgba(255,255,255,0.3); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--surface2); }
+  .msg { display: flex; gap: 8px; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-bubble {
+    max-width: 82%; padding: 11px 15px; border-radius: 18px; font-size: 0.87rem; line-height: 1.55;
+  }
+  .msg.bot .msg-bubble { background: var(--surface); color: var(--text); border-bottom-left-radius: 5px; box-shadow: var(--shadow-xs); border: 1px solid var(--border-light); }
+  .msg.user .msg-bubble { background: linear-gradient(135deg, var(--primary), #2E7FE8); color: white; border-bottom-right-radius: 5px; }
+  .chat-quick-btns { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); background: var(--surface); }
+  .chat-quick-btn {
+    padding: 5px 12px; border: 1.5px solid var(--border); color: var(--text-muted);
+    border-radius: 20px; font-size: 0.76rem; font-weight: 600; cursor: pointer; background: var(--surface2);
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .chat-quick-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+  .chat-input-row {
+    padding: 12px 14px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; background: var(--surface);
+  }
+  .chat-input {
+    flex: 1; border: 1.5px solid var(--border); border-radius: 22px;
+    padding: 10px 16px; font-family: var(--font); font-size: 0.88rem;
+    outline: none; transition: border-color 0.2s; background: var(--surface2); color: var(--text);
+  }
+  .chat-input:focus { border-color: var(--primary); background: var(--surface); }
+  .chat-send {
+    background: linear-gradient(135deg, var(--primary), #2E7FE8); border: none; color: white;
+    width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; box-shadow: 0 2px 8px rgba(30,111,217,0.3);
+  }
+  .chat-send:hover { transform: scale(1.07); box-shadow: 0 4px 14px rgba(30,111,217,0.4); }
+
+  /* NEARBY HOSPITALS */
+  #nearby-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,25,50,0.45); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #nearby-overlay.open { display: flex; }
+  .nearby-panel {
+    background: var(--surface); border-radius: 22px; width: 100%; max-width: 560px;
+    max-height: 85vh; overflow-y: auto;
+    box-shadow: var(--shadow-xl); border: 1px solid var(--border);
+    animation: slideUp 0.25s ease;
+  }
+  .nearby-header {
+    background: linear-gradient(135deg, #0E8F84, #1E6FD9);
+    color: white; padding: 22px 26px; border-radius: 22px 22px 0 0;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .nearby-header h2 { font-family: var(--font-display); font-size: 1.35rem; }
+  .nearby-header p { font-size: 0.82rem; opacity: 0.85; margin-top: 3px; }
+  .nearby-close {
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.25); color: white;
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center; transition: background 0.15s;
+  }
+  .nearby-close:hover { background: rgba(255,255,255,0.3); }
+  .nearby-body { padding: 22px; }
+  .nearby-status { text-align: center; padding: 32px 24px; color: var(--text-muted); }
+  .nearby-spinner {
+    width: 44px; height: 44px; border: 3px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hospital-card {
+    border: 1px solid var(--border-light); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px;
+    transition: all 0.2s; background: var(--surface);
+  }
+  .hospital-card:hover { border-color: var(--primary); box-shadow: var(--shadow); background: #FAFCFF; }
+  .hospital-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .hospital-card h4 { font-size: 0.97rem; font-weight: 700; color: var(--text); }
+  .hospital-card .dist-badge { font-size: 0.72rem; font-weight: 700; background: var(--primary-light); color: var(--primary); padding: 3px 9px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .hospital-card .addr { font-size: 0.81rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4; }
+  .hospital-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .meta-pill {
+    display: flex; align-items: center; gap: 4px; padding: 4px 10px;
+    border-radius: 20px; font-size: 0.73rem; font-weight: 600;
+  }
+  .pill-blue { background: var(--primary-light); color: var(--primary); }
+  .pill-teal { background: var(--accent-light); color: var(--accent); }
+  .pill-green { background: var(--success-light); color: var(--success); }
+  .pill-orange { background: #FFF7ED; color: #C2410C; }
+  .btn-directions {
+    display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 0;
+    background: linear-gradient(135deg, var(--primary), #2E7FE8); color: white; text-decoration: none;
+    padding: 9px 16px; border-radius: 9px; font-size: 0.84rem; font-weight: 600;
+    transition: all 0.2s; box-shadow: 0 2px 8px rgba(30,111,217,0.25);
+  }
+  .btn-directions:hover { box-shadow: 0 4px 14px rgba(30,111,217,0.38); transform: translateY(-1px); }
+  .btn-directions.teal { background: linear-gradient(135deg, var(--accent), #0E9588); box-shadow: 0 2px 8px rgba(13,173,160,0.25); }
+  .btn-directions.teal:hover { box-shadow: 0 4px 14px rgba(13,173,160,0.38); }
+  .nearby-summary-bar {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    background: var(--primary-light); border-radius: 10px; margin-bottom: 16px;
+    border: 1px solid rgba(30,111,217,0.12); font-size: 0.85rem;
+  }
+  .nearby-summary-bar strong { color: var(--primary); }
+  .no-results-box {
+    text-align: center; padding: 32px; background: var(--surface2); border-radius: 14px; border: 1px solid var(--border);
+  }
+
+  /* ALERTS */
+  .alert-bar {
+    padding: 12px 18px; border-radius: 10px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 500;
+    border-left: 3px solid;
+  }
+  .alert-danger { background: var(--danger-light); color: var(--danger); border-color: var(--danger); border: 1px solid #FCA5A5; border-left: 3px solid var(--danger); }
+  .alert-warn { background: var(--warning-light); color: #92400E; border: 1px solid #FDE68A; border-left: 3px solid var(--warning); }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .charts-grid, .charts-grid-3 { grid-template-columns: 1fr; }
+    .quick-actions { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.7rem; }
+    .hero-stats { gap: 12px; }
+    nav { padding: 0 16px; }
+    .chatbot-panel { width: 100%; height: 100%; border-radius: 0; }
+    #chatbot-overlay { padding: 0; }
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    text-align: center; padding: 24px;
+    color: var(--text-muted); font-size: 0.82rem;
+  }
+  footer span { color: var(--primary); font-weight: 700; }
+
+  .loading-spinner {
+    display: none; text-align: center; padding: 48px;
+  }
+  .ls-circle {
+    width: 52px; height: 52px; border: 3px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+  }
+  .trend-up { color: var(--danger); }
+  .trend-down { color: var(--success); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5l2 2 4-4m4.5-3a9 9 0 11-12.728 0M12 8v4l2.5 2.5"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v2M12 17v2M5 12H7M17 12h2"/>
+      </svg>
+    </div>
+    <span class="nav-title">Medi<span>Track</span></span>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><span class="nav-dot"></span>System Online</div>
+    <span class="nav-badge">🏥 HOSPITAL ANALYTICS</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">🏥 Hospital Analytics Platform</div>
+    <h1>Hospital Resource<br><em>Intelligence</em></h1>
+    <p>Upload your hospital dataset and get instant day-wise analytics — beds, oxygen, staff, and more at a glance.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">📊</div>
+        <div class="hero-stat-lbl">Real-time Charts</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">🛏️</div>
+        <div class="hero-stat-lbl">Bed Tracking</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">🫁</div>
+        <div class="hero-stat-lbl">Oxygen Analytics</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">📍</div>
+        <div class="hero-stat-lbl">Nearby Hospitals</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- UPLOAD -->
+  <div class="upload-card" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+      </svg>
+    </div>
+    <h2>Upload Hospital Data</h2>
+    <p>Drag & drop your Excel or CSV file here, or click to browse<br><small style="color:#aaa">Supports .xlsx, .xls, .csv — columns: Date, Total Beds, Available Beds, Oxygen Cylinders, Doctors, Nurses…</small></p>
+    <label class="btn-upload" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+      📂 Choose File
+    </label>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(event)"/>
+    <div class="file-info" id="fileInfo">
+      <span>✅</span><span id="fileName"></span>
+    </div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="quick-actions">
+    <div class="quick-btn" onclick="openChatbot()">
+      <div class="quick-btn-icon blue">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+        </svg>
+      </div>
+      <div class="quick-btn-text">
+        <h3>🤖 AI Doctor Assistant</h3>
+        <p>Get medical guidance, symptom checks & health tips — works offline too</p>
+      </div>
+      <span class="quick-btn-arrow">›</span>
+    </div>
+    <div class="quick-btn" onclick="findNearbyHospitals()">
+      <div class="quick-btn-icon teal">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <div class="quick-btn-text">
+        <h3>📍 Find Nearby Hospitals</h3>
+        <p>Locate real hospitals near you using your GPS — powered by OpenStreetMap</p>
+      </div>
+      <span class="quick-btn-arrow">›</span>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-spinner" id="loadingSpinner">
+    <div class="ls-circle"></div>
+    <p style="color:var(--text-muted)">Analyzing your dataset…</p>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div id="analytics">
+    <div class="section-title">📊 <span>Analytics Dashboard</span> — <span id="hospitalNameDisplay" style="color:var(--accent)"></span></div>
+
+    <!-- ALERTS -->
+    <div id="alertsContainer"></div>
+
+    <!-- DATE NAV -->
+    <div class="date-nav">
+      <label>📅 View Date:</label>
+      <select id="dateSelect" onchange="renderDay(this.value)"></select>
+      <div style="color:var(--text-muted);font-size:0.85rem" id="dateRange"></div>
+      <div class="view-tabs" style="margin-left:auto">
+        <button class="tab-btn active" onclick="switchTab('day',this)">Day View</button>
+        <button class="tab-btn" onclick="switchTab('trend',this)">Trend View</button>
+        <button class="tab-btn" onclick="switchTab('table',this)">Data Table</button>
+      </div>
+    </div>
+
+    <!-- DAY VIEW -->
+    <div id="dayView">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div id="alertsDay"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>🛏️ Bed & ICU Occupancy</h3>
+          <canvas id="bedChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>🫁 Oxygen & Ventilators</h3>
+          <canvas id="oxyChart"></canvas>
+        </div>
+      </div>
+      <div class="charts-grid-3">
+        <div class="chart-card">
+          <h3>👨‍⚕️ Staff Available</h3>
+          <canvas id="staffChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>🚑 Patient Flow</h3>
+          <canvas id="patientChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>📊 Resource Status</h3>
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREND VIEW -->
+    <div id="trendView" style="display:none">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>📈 Available Beds — 30-Day Trend</h3>
+          <canvas id="trendBedChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>🫁 Oxygen Availability Trend</h3>
+          <canvas id="trendOxyChart"></canvas>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>👨‍⚕️ Doctor & Nurse Trend</h3>
+          <canvas id="trendStaffChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>🏥 Admissions vs Discharges</h3>
+          <canvas id="trendPatientChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE VIEW -->
+    <div id="tableView" style="display:none">
+      <div class="table-card">
+        <div class="table-head">
+          <h3>📋 Full Dataset</h3>
+          <span id="rowCount" style="font-size:0.85rem;color:var(--text-muted)"></span>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  &copy; 2024 <span>MediTrack</span> — Hospital Resource Analytics &nbsp;|&nbsp; Built for Healthcare Excellence
+</footer>
+
+<!-- CHATBOT -->
+<div id="chatbot-overlay" onclick="closeChatbot(event)">
+  <div class="chatbot-panel" onclick="event.stopPropagation()">
+    <div class="chat-header">
+      <div class="chat-avatar">🩺</div>
+      <div class="chat-header-info">
+        <h3>Dr. AI Assistant</h3>
+        <p><span class="chat-status"></span>Online — Medical Guidance</p>
+      </div>
+      <button class="chat-close" onclick="closeChatbotDirect()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-quick-btns" id="quickBtns">
+      <button class="chat-quick-btn" onclick="sendQuick('I have a fever')">🌡️ Fever</button>
+      <button class="chat-quick-btn" onclick="sendQuick('Chest pain advice')">❤️ Chest Pain</button>
+      <button class="chat-quick-btn" onclick="sendQuick('I feel dizzy')">😵 Dizziness</button>
+      <button class="chat-quick-btn" onclick="sendQuick('Headache relief')">🤕 Headache</button>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Ask a medical question…" onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- NEARBY HOSPITALS -->
+<div id="nearby-overlay" onclick="closeNearby(event)">
+  <div class="nearby-panel" onclick="event.stopPropagation()">
+    <div class="nearby-header">
+      <div>
+        <h2>📍 Nearby Hospitals</h2>
+        <p style="opacity:0.85;font-size:0.85rem;margin-top:3px">Emergency care near your location</p>
+      </div>
+      <button class="nearby-close" onclick="closeNearbyDirect()">✕</button>
+    </div>
+    <div class="nearby-body" id="nearbyBody"></div>
+  </div>
+</div>
+
+<script>
+// ============ DATA STORE ============
+let allData = [];
+let chartInstances = {};
+
+// ============ FILE HANDLING ============
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if (f) processFile(f);
+});
+
+function handleFile(e) { const f = e.target.files[0]; if (f) processFile(f); }
+
+function processFile(file) {
+  document.getElementById('loadingSpinner').style.display = 'block';
+  document.getElementById('analytics').style.display = 'none';
+  const fi = document.getElementById('fileInfo');
+  fi.style.display = 'flex';
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileInput').value = '';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let data;
+      if (file.name.endsWith('.csv')) {
+        data = parseCSV(e.target.result);
+      } else {
+        const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      }
+      allData = normalizeData(data);
+      setTimeout(() => {
+        document.getElementById('loadingSpinner').style.display = 'none';
+        initAnalytics();
+      }, 600);
+    } catch(err) {
+      document.getElementById('loadingSpinner').style.display = 'none';
+      alert('Error reading file: ' + err.message);
+    }
+  };
+  if (file.name.endsWith('.csv')) reader.readAsText(file);
+  else reader.readAsArrayBuffer(file);
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/"/g,''));
+  return lines.slice(1).map(l => {
+    const vals = l.split(',').map(v => v.trim().replace(/"/g,''));
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+}
+
+// Normalize column names flexibly
+const COL_MAP = {
+  date: ['date','day','dt','date_time'],
+  hospital: ['hospital','hospital_name','name','facility'],
+  totalBeds: ['total beds','total_beds','totalbeds','beds total','bed total','total bed'],
+  availBeds: ['available beds','available_beds','availablebeds','beds available','avail beds','bed avail','free beds'],
+  icuTotal: ['icu total','icu_total','total icu','icutotal'],
+  icuAvail: ['icu available','icu_available','available icu','icuavailable'],
+  oxyTotal: ['oxygen cylinders total','oxygen total','oxy total','oxygen_cylinders_total','total oxygen','o2 total'],
+  oxyAvail: ['oxygen cylinders available','oxygen available','oxy available','oxygen_cylinders_available','available oxygen','o2 avail'],
+  ventTotal: ['ventilators total','vent total','total ventilators','ventilators_total'],
+  ventAvail: ['ventilators available','vent available','available ventilators','ventilators_available'],
+  doctors: ['doctors available','doctors_available','doctors','doctor count','docs'],
+  nurses: ['nurses available','nurses_available','nurses','nurse count'],
+  ambulances: ['ambulances available','ambulances_available','ambulances','amb'],
+  emergency: ['emergency cases','emergency_cases','emergency','emergencies'],
+  admitted: ['patients admitted','patients_admitted','admitted','admissions'],
+  discharged: ['patients discharged','patients_discharged','discharged','discharges'],
+  opd: ['opd count','opd_count','opd','outpatient']
+};
+
+function findCol(headers, key) {
+  const candidates = COL_MAP[key];
+  const hl = headers.map(h => h.toLowerCase().trim());
+  for (const c of candidates) {
+    const idx = hl.findIndex(h => h === c || h.includes(c));
+    if (idx >= 0) return headers[idx];
+  }
+  return null;
+}
+
+function normalizeData(raw) {
+  if (!raw.length) return [];
+  const keys = Object.keys(raw[0]);
+  const cols = {};
+  for (const k of Object.keys(COL_MAP)) cols[k] = findCol(keys, k);
+
+  return raw.map(row => {
+    const get = (k) => {
+      const col = cols[k];
+      if (!col) return null;
+      const v = row[col];
+      if (v === '' || v === null || v === undefined) return null;
+      return v;
+    };
+    const getNum = (k) => { const v = get(k); return v !== null ? (isNaN(+v) ? 0 : +v) : null; };
+    let dateVal = get('date');
+    let dateStr = '';
+    if (dateVal instanceof Date) dateStr = dateVal.toISOString().split('T')[0];
+    else if (dateVal) {
+      const d = new Date(dateVal);
+      dateStr = isNaN(d) ? String(dateVal) : d.toISOString().split('T')[0];
+    }
+    return {
+      date: dateStr,
+      hospital: get('hospital') || 'Hospital',
+      totalBeds: getNum('totalBeds'),
+      availBeds: getNum('availBeds'),
+      icuTotal: getNum('icuTotal'),
+      icuAvail: getNum('icuAvail'),
+      oxyTotal: getNum('oxyTotal'),
+      oxyAvail: getNum('oxyAvail'),
+      ventTotal: getNum('ventTotal'),
+      ventAvail: getNum('ventAvail'),
+      doctors: getNum('doctors'),
+      nurses: getNum('nurses'),
+      ambulances: getNum('ambulances'),
+      emergency: getNum('emergency'),
+      admitted: getNum('admitted'),
+      discharged: getNum('discharged'),
+      opd: getNum('opd'),
+      _raw: row
+    };
+  }).filter(r => r.date).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+// ============ ANALYTICS INIT ============
+function initAnalytics() {
+  if (!allData.length) return;
+  const hospitalName = allData.find(r => r.hospital)?.hospital || 'Hospital';
+  document.getElementById('hospitalNameDisplay').textContent = hospitalName;
+
+  // Populate date select
+  const sel = document.getElementById('dateSelect');
+  sel.innerHTML = '';
+  allData.forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = r.date;
+    opt.textContent = formatDateLabel(r.date);
+    sel.appendChild(opt);
+  });
+
+  const first = allData[0].date, last = allData[allData.length-1].date;
+  document.getElementById('dateRange').textContent = `${formatDateLabel(first)} — ${formatDateLabel(last)} (${allData.length} days)`;
+
+  buildAlerts();
+  renderDay(allData[0].date);
+  buildTrendCharts();
+  buildTable();
+
+  document.getElementById('analytics').style.display = 'block';
+  document.getElementById('analytics').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function formatDateLabel(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function pct(avail, total) {
+  if (!total) return 0;
+  return Math.round((avail / total) * 100);
+}
+
+function pctColor(p) {
+  if (p >= 40) return 'ok';
+  if (p >= 20) return 'warn';
+  return 'danger';
+}
+
+// ============ GLOBAL ALERTS ============
+function buildAlerts() {
+  let alerts = [];
+  const avgOxy = allData.reduce((s,r) => s + (r.oxyAvail||0), 0) / allData.length;
+  const avgBed = allData.reduce((s,r) => s + (r.availBeds||0), 0) / allData.length;
+  const avgIcu = allData.reduce((s,r) => s + (r.icuAvail||0), 0) / allData.length;
+
+  if (avgBed < 20) alerts.push({ type: 'danger', msg: '🚨 Critical: Average available beds below 20 across the dataset. Capacity expansion needed.' });
+  else if (avgBed < 40) alerts.push({ type: 'warn', msg: '⚠️ Warning: Available beds are moderately low on average. Monitor closely.' });
+  if (avgOxy < 30) alerts.push({ type: 'danger', msg: '🚨 Critical: Oxygen cylinder availability is critically low. Immediate restocking required.' });
+  if (avgIcu < 5) alerts.push({ type: 'danger', msg: '🚨 Critical: ICU beds critically scarce. Emergency protocol may be needed.' });
+
+  const html = alerts.map(a => `<div class="alert-bar alert-${a.type}">${a.msg}</div>`).join('');
+  document.getElementById('alertsContainer').innerHTML = html;
+}
+
+// ============ DAY VIEW ============
+function renderDay(dateVal) {
+  const row = allData.find(r => r.date === dateVal);
+  if (!row) return;
+
+  const bedPct = pct(row.availBeds, row.totalBeds);
+  const oxyPct = pct(row.oxyAvail, row.oxyTotal);
+  const icuPct = pct(row.icuAvail, row.icuTotal);
+  const ventPct = pct(row.ventAvail, row.ventTotal);
+
+  const kpis = [
+    { icon: '🛏️', label: 'Total Beds', value: row.totalBeds ?? '—', sub: `${row.availBeds ?? 0} available`, badge: pctColor(bedPct), badgeText: bedPct + '% free' },
+    { icon: '🏥', label: 'ICU Beds', value: row.icuTotal ?? '—', sub: `${row.icuAvail ?? 0} available`, badge: pctColor(icuPct), badgeText: icuPct + '% free' },
+    { icon: '🫁', label: 'Oxygen Cylinders', value: row.oxyTotal ?? '—', sub: `${row.oxyAvail ?? 0} available`, badge: pctColor(oxyPct), badgeText: oxyPct + '% available' },
+    { icon: '💨', label: 'Ventilators', value: row.ventTotal ?? '—', sub: `${row.ventAvail ?? 0} available`, badge: pctColor(ventPct), badgeText: ventPct + '% available' },
+    { icon: '👨‍⚕️', label: 'Doctors', value: row.doctors ?? '—', sub: 'on duty', badge: 'ok', badgeText: 'Active' },
+    { icon: '👩‍⚕️', label: 'Nurses', value: row.nurses ?? '—', sub: 'on duty', badge: 'ok', badgeText: 'Active' },
+    { icon: '🚑', label: 'Ambulances', value: row.ambulances ?? '—', sub: 'available', badge: 'ok', badgeText: 'Ready' },
+    { icon: '🆘', label: 'Emergency Cases', value: row.emergency ?? '—', sub: 'today', badge: (row.emergency > 30 ? 'danger' : row.emergency > 20 ? 'warn' : 'ok'), badgeText: row.emergency > 30 ? 'High' : 'Normal' },
+  ];
+
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub} &nbsp; <span class="kpi-badge badge-${k.badge}">${k.badgeText}</span></div>
+    </div>
+  `).join('');
+
+  // Day alerts
+  let dayAlerts = [];
+  if (bedPct < 15) dayAlerts.push({ type:'danger', msg:`🚨 Only ${bedPct}% beds available on this day!` });
+  if (oxyPct < 20) dayAlerts.push({ type:'danger', msg:`🚨 Oxygen critically low — only ${oxyPct}% available!` });
+  if (icuPct < 15) dayAlerts.push({ type:'warn', msg:`⚠️ ICU capacity at ${icuPct}% — high pressure.` });
+  document.getElementById('alertsDay').innerHTML = dayAlerts.map(a => `<div class="alert-bar alert-${a.type}">${a.msg}</div>`).join('');
+
+  destroyChart('bedChart');
+  destroyChart('oxyChart');
+  destroyChart('staffChart');
+  destroyChart('patientChart');
+  destroyChart('statusChart');
+
+  // Bed Chart
+  chartInstances['bedChart'] = new Chart(document.getElementById('bedChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Total Beds','Available Beds','ICU Total','ICU Available'],
+      datasets: [{
+        label: 'Count',
+        data: [row.totalBeds, row.availBeds, row.icuTotal, row.icuAvail],
+        backgroundColor: ['#CBD5E1','#0F6CBD','#CBD5E1','#00B4A2'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Oxygen Chart
+  chartInstances['oxyChart'] = new Chart(document.getElementById('oxyChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Oxygen Used','Oxygen Available','Vent Used','Vent Available'],
+      datasets: [{
+        data: [
+          (row.oxyTotal||0)-(row.oxyAvail||0), row.oxyAvail||0,
+          (row.ventTotal||0)-(row.ventAvail||0), row.ventAvail||0
+        ],
+        backgroundColor: ['#EF4444','#22C55E','#F59E0B','#0F6CBD'],
+        borderWidth: 2
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+  });
+
+  // Staff Chart
+  chartInstances['staffChart'] = new Chart(document.getElementById('staffChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Doctors','Nurses','Ambulances'],
+      datasets: [{
+        label: 'Count',
+        data: [row.doctors, row.nurses, row.ambulances],
+        backgroundColor: ['#0F6CBD','#00B4A2','#F59E0B'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Patient Flow
+  chartInstances['patientChart'] = new Chart(document.getElementById('patientChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Admitted','Discharged','Emergency','OPD'],
+      datasets: [{
+        label: 'Patients',
+        data: [row.admitted, row.discharged, row.emergency, row.opd],
+        backgroundColor: ['#0F6CBD','#22C55E','#EF4444','#8B5CF6'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Status Radar/Doughnut
+  chartInstances['statusChart'] = new Chart(document.getElementById('statusChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Beds','ICU','Oxygen','Ventilators','Doctors','Nurses'],
+      datasets: [{
+        label: 'Availability %',
+        data: [bedPct, icuPct, oxyPct, ventPct,
+          Math.min(100, Math.round(((row.doctors||0)/35)*100)),
+          Math.min(100, Math.round(((row.nurses||0)/80)*100))
+        ],
+        backgroundColor: 'rgba(15,108,189,0.15)',
+        borderColor: '#0F6CBD', borderWidth: 2,
+        pointBackgroundColor: '#0F6CBD'
+      }]
+    },
+    options: { responsive: true, scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } } }, plugins: { legend: { display: false } } }
+  });
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+// ============ TREND CHARTS ============
+function buildTrendCharts() {
+  const labels = allData.map(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  });
+
+  destroyChart('trendBedChart');
+  destroyChart('trendOxyChart');
+  destroyChart('trendStaffChart');
+  destroyChart('trendPatientChart');
+
+  chartInstances['trendBedChart'] = new Chart(document.getElementById('trendBedChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Total Beds', data: allData.map(r => r.totalBeds), borderColor: '#CBD5E1', backgroundColor: 'rgba(203,213,225,0.1)', tension: 0.4, fill: false },
+        { label: 'Available Beds', data: allData.map(r => r.availBeds), borderColor: '#0F6CBD', backgroundColor: 'rgba(15,108,189,0.1)', tension: 0.4, fill: true, borderWidth: 2.5 },
+        { label: 'ICU Available', data: allData.map(r => r.icuAvail), borderColor: '#00B4A2', tension: 0.4, fill: false, borderWidth: 2 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  chartInstances['trendOxyChart'] = new Chart(document.getElementById('trendOxyChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Oxygen Available', data: allData.map(r => r.oxyAvail), borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.1)', tension: 0.4, fill: true, borderWidth: 2.5 },
+        { label: 'Ventilators Available', data: allData.map(r => r.ventAvail), borderColor: '#F59E0B', tension: 0.4, fill: false, borderWidth: 2 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  chartInstances['trendStaffChart'] = new Chart(document.getElementById('trendStaffChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Doctors', data: allData.map(r => r.doctors), borderColor: '#0F6CBD', tension: 0.4, borderWidth: 2.5 },
+        { label: 'Nurses', data: allData.map(r => r.nurses), borderColor: '#8B5CF6', tension: 0.4, borderWidth: 2 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  chartInstances['trendPatientChart'] = new Chart(document.getElementById('trendPatientChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Admitted', data: allData.map(r => r.admitted), backgroundColor: 'rgba(15,108,189,0.7)', borderRadius: 4 },
+        { label: 'Discharged', data: allData.map(r => r.discharged), backgroundColor: 'rgba(34,197,94,0.7)', borderRadius: 4 },
+        { label: 'Emergency', data: allData.map(r => r.emergency), backgroundColor: 'rgba(239,68,68,0.7)', borderRadius: 4 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+// ============ TABLE VIEW ============
+function buildTable() {
+  const cols = ['Date','Hospital','Total Beds','Avail Beds','ICU Total','ICU Avail','Oxy Total','Oxy Avail','Vent Total','Vent Avail','Doctors','Nurses','Ambulances','Emergency','Admitted','Discharged','OPD'];
+  document.getElementById('tableHead').innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  const rows = allData.map(r => {
+    const bedPct = pct(r.availBeds, r.totalBeds);
+    const oxyPct = pct(r.oxyAvail, r.oxyTotal);
+    const bpc = pctColor(bedPct), opc = pctColor(oxyPct);
+    return `<tr>
+      <td>${formatDateLabel(r.date)}</td>
+      <td>${r.hospital}</td>
+      <td>${r.totalBeds??'—'}</td>
+      <td><div class="pct-bar"><div class="pct-track"><div class="pct-fill fill-${bpc}" style="width:${bedPct}%"></div></div>${r.availBeds??'—'}</div></td>
+      <td>${r.icuTotal??'—'}</td>
+      <td>${r.icuAvail??'—'}</td>
+      <td>${r.oxyTotal??'—'}</td>
+      <td><div class="pct-bar"><div class="pct-track"><div class="pct-fill fill-${opc}" style="width:${oxyPct}%"></div></div>${r.oxyAvail??'—'}</div></td>
+      <td>${r.ventTotal??'—'}</td>
+      <td>${r.ventAvail??'—'}</td>
+      <td>${r.doctors??'—'}</td>
+      <td>${r.nurses??'—'}</td>
+      <td>${r.ambulances??'—'}</td>
+      <td>${r.emergency??'—'}</td>
+      <td>${r.admitted??'—'}</td>
+      <td>${r.discharged??'—'}</td>
+      <td>${r.opd??'—'}</td>
+    </tr>`;
+  });
+  document.getElementById('tableBody').innerHTML = rows.join('');
+  document.getElementById('rowCount').textContent = allData.length + ' records';
+}
+
+// ============ TAB SWITCHING ============
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('dayView').style.display = tab === 'day' ? 'block' : 'none';
+  document.getElementById('trendView').style.display = tab === 'trend' ? 'block' : 'none';
+  document.getElementById('tableView').style.display = tab === 'table' ? 'block' : 'none';
+}
+
+// ============ AI DOCTOR CHATBOT ============
+const medKB = {
+  greetings: ['hello','hi','hey','good morning','good evening','namaste'],
+  fever: {
+    keywords: ['fever','temperature','hot','chills','sweating','pyrexia','jwar','bukhar'],
+    response: `🌡️ **Fever Guidance:**\n\n• For fever below 38.5°C (101.3°F): Rest, drink plenty of fluids, take paracetamol (500–1000 mg every 6 hours)\n• For fever above 39°C (102.2°F): Seek medical attention\n• Use a wet cloth on forehead for relief\n• Monitor every 2–3 hours\n\n⚠️ **See a doctor immediately if:** Fever lasts more than 3 days, you have stiff neck, severe headache, rash, or difficulty breathing.\n\n_Disclaimer: This is general guidance only. Please consult a doctor._`
+  },
+  chest: {
+    keywords: ['chest pain','chest','heart pain','cardiac','angina','tight chest','pressure chest','saat dard'],
+    response: `❤️ **Chest Pain — IMPORTANT:**\n\n🚨 **If sudden, crushing chest pain with shortness of breath, call emergency services (112) immediately.**\n\n**Possible causes:**\n• Heart-related: Call ambulance immediately\n• Acid reflux/GERD: Antacids may help\n• Muscle strain: Rest, mild pain relief\n• Anxiety: Deep breathing exercises\n\n**Do NOT ignore chest pain.** It's always better to be evaluated by a doctor in person.\n\n_This is not a substitute for emergency medical care._`
+  },
+  headache: {
+    keywords: ['headache','head pain','migraine','sirdard','sar dard','head ache'],
+    response: `🤕 **Headache Relief:**\n\n• **Mild headache:** Rest in a quiet, dark room; paracetamol or ibuprofen; hydrate well\n• **Tension headache:** Neck massage, warm compress, reduce screen time\n• **Migraine:** Prescribed medications, avoid bright lights and noise\n\n⚠️ **Seek urgent care if:** Sudden severe headache ("thunderclap"), headache with fever + stiff neck, following head injury, or with vision changes.\n\n_Drink 2–3 liters of water daily to help prevent headaches._`
+  },
+  cough: {
+    keywords: ['cough','cold','sore throat','throat','khasi','runny nose','sneeze','sneezing'],
+    response: `😷 **Cough & Cold Guidance:**\n\n• Steam inhalation 2–3 times a day\n• Warm salt water gargle\n• Honey + ginger + tulsi tea (traditional remedy)\n• OTC cough syrups for symptomatic relief\n• Stay hydrated and rest\n\n⚠️ **See a doctor if:** Cough lasts more than 2 weeks, you cough blood, have high fever, or difficulty breathing.\n\n_Persistent cough could indicate TB — get tested if it lasts 2+ weeks._`
+  },
+  diabetes: {
+    keywords: ['diabetes','blood sugar','sugar level','insulin','diabetic','hyperglycemia','hypoglycemia','madhumeh'],
+    response: `💉 **Diabetes Management Tips:**\n\n• **Monitor blood sugar** regularly (fasting: 70–100 mg/dL, post-meal: <140 mg/dL)\n• **Diet:** Avoid refined sugar, white rice excess; include fiber, green vegetables\n• **Exercise:** 30 min walk daily helps control sugar levels\n• **Medication:** Take prescribed insulin/tablets on time\n• **Emergency (low sugar):** Eat glucose/candy immediately if feeling dizzy/shaky\n\n_Regular HbA1c tests (every 3 months) are essential. Visit your endocrinologist._`
+  },
+  bp: {
+    keywords: ['blood pressure','bp','hypertension','high bp','low bp','dizzy','dizziness','chakkar'],
+    response: `🩺 **Blood Pressure Guidance:**\n\n**Normal BP:** 120/80 mmHg\n\n**High BP (Hypertension):**\n• Reduce salt intake (<5g/day)\n• Avoid alcohol and smoking\n• Regular exercise\n• Take prescribed antihypertensives daily — never skip\n\n**Low BP (Hypotension — BP below 90/60):**\n• Lie down, elevate legs\n• Drink water with a pinch of salt\n• Avoid standing up quickly\n\n⚠️ **Emergency:** BP above 180/120 = Hypertensive crisis — go to ER immediately.`
+  },
+  breathing: {
+    keywords: ['breathing','breathless','breath','asthma','inhaler','oxygen','suffocation','saans'],
+    response: `🫁 **Breathing Difficulty:**\n\n🚨 **Severe breathlessness is a MEDICAL EMERGENCY. Call 112 or go to ER immediately.**\n\n**For mild breathing difficulty (asthma):**\n• Use your prescribed inhaler\n• Sit upright — do not lie flat\n• Remove from dusty/smoky environment\n• Pursed-lip breathing: inhale through nose, exhale slowly through pursed lips\n\n**COVID / Pneumonia risk:**\n• If breathlessness with fever and cough → test and seek care\n• Monitor SpO2 (oxygen saturation) — below 94% needs attention.`
+  },
+  stomach: {
+    keywords: ['stomach','vomiting','nausea','diarrhea','loose motion','acidity','ulcer','pet dard','gas'],
+    response: `🏥 **Stomach & Digestive Issues:**\n\n**Nausea/Vomiting:**\n• Rest, sip ORS or clear fluids slowly\n• Avoid solid food until vomiting stops\n• Ginger tea can help\n\n**Diarrhea:**\n• Drink ORS (Oral Rehydration Solution) frequently\n• BRAT diet: Banana, Rice, Applesauce, Toast\n• Avoid dairy and fatty foods\n\n**Acidity:**\n• Avoid spicy, oily food; eat smaller meals\n• Don't lie down immediately after eating\n• Antacids (eno, gelusil) for quick relief\n\n⚠️ Blood in stool or vomit → go to doctor immediately.`
+  },
+  emergency: {
+    keywords: ['emergency','ambulance','urgent','critical','help','dying','unconscious','faint','accident'],
+    response: `🚨 **EMERGENCY SERVICES:**\n\n📞 **Call 112** (National Emergency) — Available 24/7\n📞 **Ambulance: 108** (Free ambulance service)\n📞 **AIIMS Emergency:** 011-26588500\n\n**While waiting for ambulance:**\n• Keep patient calm and lying down\n• Do NOT move if spine/neck injury suspected\n• Apply pressure on bleeding wounds\n• If unconscious and not breathing → start CPR\n\n**CPR:** 30 chest compressions + 2 rescue breaths, repeat.\n\n_Use the Nearby Hospitals button to find the closest ER._`
+  },
+  mental: {
+    keywords: ['depression','anxiety','stress','mental health','panic','sad','lonely','suicide','mental','tension'],
+    response: `🧠 **Mental Health Support:**\n\nIt's okay to feel this way. You're not alone.\n\n**Immediate help:**\n📞 **iCall:** 9152987821\n📞 **Vandrevala Foundation:** 1860-2662-345 (24/7)\n📞 **NIMHANS:** 080-46110007\n\n**Coping strategies:**\n• Talk to a trusted person\n• Deep breathing: 4-7-8 technique\n• Regular exercise and sleep routine\n• Limit social media and news exposure\n\n💙 **Seeking professional help is a sign of strength, not weakness.** A psychiatrist or counselor can help significantly.`
+  },
+  pregnancy: {
+    keywords: ['pregnant','pregnancy','delivery','labor','prenatal','antenatal','baby','garbh'],
+    response: `🤰 **Pregnancy Guidance:**\n\n**Regular Checkups:** ANC visits at 1st, 4th, 6th, 8th months minimum\n**Nutrition:** Folic acid, iron, calcium are essential\n**Vaccinations:** TT injection as per schedule\n**Danger signs (go to hospital immediately):**\n• Heavy bleeding\n• Severe abdominal pain\n• Reduced fetal movement\n• High BP or severe headache\n• Fever during pregnancy\n\n_Always consult a gynecologist/obstetrician for personalized care._`
+  },
+  children: {
+    keywords: ['child','children','baby','infant','toddler','kids','vaccination','immunization','bachcha'],
+    response: `👶 **Child Health Tips:**\n\n**Vaccinations:** Follow the National Immunization Schedule (BCG, OPV, DPT, MMR, etc.)\n\n**Common childhood illnesses:**\n• Diarrhea: ORS + zinc + continue breastfeeding\n• Fever: Paracetamol (weight-based dose), sponge bath\n• Malnutrition: ICDS/Anganwadi support available\n\n**Warning signs (take to doctor immediately):**\n• High fever in infants under 3 months\n• Not feeding/drinking for 8+ hours\n• Fast breathing or difficulty breathing\n• Convulsions/fits\n\n_Regular growth monitoring at your local PHC/CHC._`
+  }
+};
+
+const chatbot = {
+  messages: [],
+  init() {
+    this.messages = [];
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = '';
+    this.addMsg('bot', '👋 Hello! I\'m **Dr. AI**, your medical assistant. I can help you with:\n\n• Symptom guidance\n• First aid advice\n• Medication information\n• Emergency contacts\n\n⚠️ _I provide general guidance only. Always consult a licensed doctor for diagnosis and treatment._\n\nHow can I help you today?');
+  },
+  addMsg(role, text) {
+    this.messages.push({ role, text });
+    this.render();
+  },
+  respond(input) {
+    const lower = input.toLowerCase();
+    if (medKB.greetings.some(g => lower.includes(g))) {
+      this.addMsg('bot', '😊 Hello! I\'m Dr. AI. What medical query can I help you with today?');
+      return;
+    }
+    for (const [, kb] of Object.entries(medKB)) {
+      if (kb.keywords && kb.response) {
+        if (kb.keywords.some(k => lower.includes(k))) {
+          this.addMsg('bot', kb.response);
+          return;
+        }
+      }
+    }
+    this.addMsg('bot', '🤔 I\'m not sure about that specific query. Here\'s what I can help with:\n\n• **Fever, Cold, Cough**\n• **Chest Pain, Breathing**\n• **Headache, Dizziness**\n• **Diabetes, Blood Pressure**\n• **Stomach issues**\n• **Mental health, Pregnancy, Child health**\n• **Emergency guidance**\n\nTry rephrasing, or ask about any of the above topics!');
+  },
+  render() {
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = this.messages.map(m => `
+      <div class="msg ${m.role}">
+        <div class="msg-bubble">${m.text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>')}</div>
+      </div>
+    `).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+};
+
+function openChatbot() {
+  document.getElementById('chatbot-overlay').classList.add('open');
+  if (chatbot.messages.length === 0) chatbot.init();
+}
+function closeChatbot(e) {
+  if (e.target === document.getElementById('chatbot-overlay')) closeChatbotDirect();
+}
+function closeChatbotDirect() { document.getElementById('chatbot-overlay').classList.remove('open'); }
+
+function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  chatbot.addMsg('user', text);
+  inp.value = '';
+  setTimeout(() => chatbot.respond(text), 400);
+}
+function sendQuick(q) { chatbot.addMsg('user', q); setTimeout(() => chatbot.respond(q), 300); }
+
+// ============ NEARBY HOSPITALS ============
+function findNearbyHospitals() {
+  document.getElementById('nearby-overlay').classList.add('open');
+  const body = document.getElementById('nearbyBody');
+  body.innerHTML = `
+    <div class="nearby-status">
+      <div class="nearby-spinner"></div>
+      <p style="font-weight:600;margin-bottom:4px">Detecting your location…</p>
+      <p style="font-size:0.82rem;color:var(--text-muted)">Please allow location access when prompted</p>
+    </div>`;
+
+  if (!navigator.geolocation) {
+    showNearbyFallback('Geolocation is not supported by your browser.');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => fetchHospitalsFromOverpass(pos.coords.latitude, pos.coords.longitude),
+    err => showNearbyFallback('Location access was denied or timed out.'),
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+async function fetchHospitalsFromOverpass(lat, lng) {
+  const body = document.getElementById('nearbyBody');
+  body.innerHTML = `
+    <div class="nearby-status">
+      <div class="nearby-spinner"></div>
+      <p style="font-weight:600;margin-bottom:4px">Fetching real hospitals near you…</p>
+      <p style="font-size:0.82rem;color:var(--text-muted)">📍 ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
+    </div>`;
+
+  // Overpass API query: hospitals within 5km radius
+  const radius = 5000;
+  const query = `
+    [out:json][timeout:25];
+    (
+      node["amenity"="hospital"](around:${radius},${lat},${lng});
+      way["amenity"="hospital"](around:${radius},${lat},${lng});
+      node["amenity"="clinic"](around:${radius},${lat},${lng});
+      node["healthcare"="hospital"](around:${radius},${lat},${lng});
+    );
+    out center 20;
+  `;
+
+  try {
+    const resp = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: 'data=' + encodeURIComponent(query)
+    });
+    if (!resp.ok) throw new Error('Overpass API error');
+    const data = await resp.json();
+    renderHospitalResults(data.elements, lat, lng);
+  } catch (e) {
+    showNearbyFallback('Could not fetch hospital data. Please check your connection.');
+  }
+}
+
+function getDistKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function renderHospitalResults(elements, userLat, userLng) {
+  const body = document.getElementById('nearbyBody');
+
+  // Deduplicate & compute distances
+  const seen = new Set();
+  const hospitals = elements
+    .map(el => {
+      const hLat = el.lat ?? el.center?.lat;
+      const hLng = el.lon ?? el.center?.lon;
+      const name = el.tags?.name || el.tags?.['name:en'] || 'Unnamed Hospital';
+      if (!hLat || !hLng || seen.has(name)) return null;
+      seen.add(name);
+      const dist = getDistKm(userLat, userLng, hLat, hLng);
+      return { name, hLat, hLng, dist, tags: el.tags || {} };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 10);
+
+  if (!hospitals.length) {
+    body.innerHTML = `
+      <div style="text-align:center;padding:32px 16px;">
+        <div style="font-size:2.5rem;margin-bottom:12px">🔍</div>
+        <p style="font-weight:600;font-size:1rem;margin-bottom:8px">No hospitals found within 5 km</p>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:20px">Try searching manually using the button below</p>
+        ${emergencyBanner()}
+      </div>`;
+    return;
+  }
+
+  const cards = hospitals.map((h, i) => {
+    const distStr = h.dist < 1 ? `${Math.round(h.dist*1000)} m` : `${h.dist.toFixed(1)} km`;
+    const phone = h.tags.phone || h.tags['contact:phone'] || '';
+    const type = h.tags.amenity === 'clinic' ? 'Clinic' :
+                 h.tags.healthcare === 'hospital' ? 'Hospital' :
+                 h.tags['hospital:type'] || 'Hospital';
+    const emergency = h.tags.emergency === 'yes' ? '24/7 Emergency' : (h.tags.opening_hours || 'Check on site');
+    const osmUrl = `https://www.openstreetmap.org/?mlat=${h.hLat}&mlon=${h.hLng}#map=17/${h.hLat}/${h.hLng}`;
+    const dirUrl = `https://www.openstreetmap.org/directions?from=${userLat},${userLng}&to=${h.hLat},${h.hLng}&type=car`;
+
+    return `
+      <div class="hospital-card" style="animation: fadeSlide 0.3s ease ${i * 0.07}s both;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px">
+          <h4 style="flex:1">🏥 ${h.name}</h4>
+          <span style="background:var(--primary-light);color:var(--primary);font-size:0.75rem;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0">📏 ${distStr}</span>
+        </div>
+        <div class="addr" style="margin-bottom:10px">${h.tags['addr:full'] || h.tags['addr:street'] || 'Location on map below'}</div>
+        <div class="hospital-meta" style="margin-bottom:10px">
+          <span class="meta-pill pill-blue">🏷️ ${type}</span>
+          ${h.tags.emergency === 'yes' ? '<span class="meta-pill pill-green">🚨 Emergency: Yes</span>' : ''}
+          ${phone ? `<span class="meta-pill pill-teal">📞 ${phone}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="${osmUrl}" target="_blank" class="btn-directions" style="flex:1;min-width:130px;background:var(--primary)">🗺️ View on Map</a>
+          <a href="${dirUrl}" target="_blank" class="btn-directions" style="flex:1;min-width:130px;background:var(--accent)">🧭 Get Directions</a>
+        </div>
+      </div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 16px;border-bottom:1px solid var(--border);margin-bottom:16px;flex-wrap:wrap;gap:8px">
+      <div>
+        <p style="font-weight:700;font-size:0.95rem;color:var(--text)">Found <span style="color:var(--primary)">${hospitals.length}</span> hospitals near you</p>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">📍 Your location: ${userLat.toFixed(5)}, ${userLng.toFixed(5)}</p>
+      </div>
+      <span style="background:var(--success-light);color:var(--success);font-size:0.78rem;font-weight:700;padding:4px 12px;border-radius:20px">✅ Real-time data</span>
+    </div>
+    <style>
+      @keyframes fadeSlide { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+    ${cards}
+    ${emergencyBanner()}
+  `;
+}
+
+function emergencyBanner() {
+  return `
+    <div style="margin-top:16px;padding:14px 16px;background:linear-gradient(135deg,#FFF0F0,#FFF5F5);border:1px solid #FCC;border-radius:12px;font-size:0.85rem;color:var(--danger)">
+      🚨 <strong>Medical Emergency?</strong> Call <strong>112</strong> (National) or <strong>108</strong> (Free Ambulance) immediately
+    </div>`;
+}
+
+function showNearbyFallback(reason) {
+  document.getElementById('nearbyBody').innerHTML = `
+    <div style="text-align:center;padding:24px 16px 8px;">
+      <div style="font-size:2.5rem;margin-bottom:12px">📍</div>
+      <p style="font-weight:700;font-size:1rem;margin-bottom:6px">Location Access Required</p>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px">${reason || 'Please allow location access to find real hospitals near you.'}</p>
+      <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:24px">Make sure location permissions are enabled in your browser settings.</p>
+    </div>
+    <button onclick="findNearbyHospitals()" style="width:100%;padding:12px;background:var(--primary);color:white;border:none;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;margin-bottom:12px">🔄 Try Again</button>
+    ${emergencyBanner()}
+    <div style="margin-top:12px;padding:14px;background:var(--primary-light);border-radius:10px;font-size:0.83rem;color:var(--primary);text-align:center">
+      📞 Emergency: <strong>112</strong> &nbsp;|&nbsp; Ambulance: <strong>108</strong> &nbsp;|&nbsp; COVID: <strong>1075</strong>
+    </div>
+  `;
+}
+
+function closeNearby(e) { if (e.target === document.getElementById('nearby-overlay')) closeNearbyDirect(); }
+function closeNearbyDirect() { document.getElementById('nearby-overlay').classList.remove('open'); }
+</script>
+</body>
+</html>
